@@ -1,4 +1,4 @@
-package com.example.viikko1.Domain
+package com.example.viikko1.model
 
 /*fun addTask(list: List<Task>, task: Task): List<Task> {
     return list + task

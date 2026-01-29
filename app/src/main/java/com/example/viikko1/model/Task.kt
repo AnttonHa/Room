@@ -1,4 +1,4 @@
-package com.example.viikko1.Domain
+package com.example.viikko1.model
 
 data class Task(
     val id: Int,

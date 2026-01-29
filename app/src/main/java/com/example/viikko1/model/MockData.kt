@@ -1,26 +1,26 @@
-package com.example.viikko1.Domain
+package com.example.viikko1.model
 
 val MockTasks = listOf(
     Task(
         id = 1,
-        title = "vie roskat",
-        description = "task",
+        title = "Roskat",
+        description = "Vie roskat",
         priority = 1,
         dueDate = "2026-01-12",
         done = true
     ),
     Task(
         id = 2,
-        title = "käy kaupas",
-        description = "task",
+        title = "Ostoksille",
+        description = "Käy kaupas",
         priority = 1,
         dueDate = "2026-01-11",
         done = true
     ),
     Task(
         id = 3,
-        title = "vaihda lakanat",
-        description = "task",
+        title = "Vaihda lakanat",
+        description = "Likaset lakanat vaihtoon",
         priority = 2,
         dueDate = "2026-01-11",
         done = true
@@ -28,7 +28,7 @@ val MockTasks = listOf(
     Task(
         id = 4,
         title = "osta wc paperia",
-        description = "task",
+        description = "osta wc papruu",
         priority = 2,
         dueDate = "2026-01-13",
         done = false
@@ -36,7 +36,7 @@ val MockTasks = listOf(
     Task(
         id = 5,
         title = "soita pomolle",
-        description = "task",
+        description = "kuulemma hommat menny pieleen",
         priority = 2,
         dueDate = "2026-01-08",
         done = false
@@ -44,7 +44,7 @@ val MockTasks = listOf(
     Task(
         id = 6,
         title = "mee töihi",
-        description = "Do work",
+        description = "ajois töihi",
         priority = 2,
         dueDate = "2026-01-15",
         done = false
