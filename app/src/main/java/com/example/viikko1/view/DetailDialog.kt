@@ -1,6 +1,5 @@
 package com.example.viikko1.view
 
-import android.R.attr.onClick
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
@@ -23,6 +22,7 @@ import com.example.viikko1.model.Task
 fun DetailDialog(task: Task, onClose: () -> Unit, onUpdate: (Task) -> Unit, onDelete: () -> Unit) {
     var title by remember { mutableStateOf(task.title) }
     var description by remember { mutableStateOf(task.description) }
+    var dueDate by remember { mutableStateOf(task.dueDate) }
 
     AlertDialog(
         onDismissRequest = onClose,
@@ -31,12 +31,13 @@ fun DetailDialog(task: Task, onClose: () -> Unit, onUpdate: (Task) -> Unit, onDe
             Column {
                 TextField(value = title, onValueChange = { title = it }, label = { Text("Title")} )
                 TextField(value = description, onValueChange = { description = it }, label = { Text("Description")} )
+                TextField(value = dueDate, onValueChange = { dueDate = it }, label = { Text("Duedate")} )
 
             }
         },
         confirmButton = {
             Button(onClick = {
-                onUpdate(task.copy(title = title, description = description))
+                onUpdate(task.copy(title = title, description = description, dueDate = dueDate))
             }) {
                 Text("Save")
             }

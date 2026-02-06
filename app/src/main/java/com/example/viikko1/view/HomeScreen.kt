@@ -2,9 +2,11 @@ package com.example.viikko1.view
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -13,17 +15,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.viikko1.model.Task
 import com.example.viikko1.viewmodel.TaskViewModel
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.material3.TopAppBar
 
-
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    viewModel: TaskViewModel = viewModel()
+    viewModel: TaskViewModel,
+    onNavigateCalendar: () -> Unit,
+    onNavigateSettings: () -> Unit
 ) {
     val tasks by viewModel.tasks.collectAsState()
     val selectedTask by viewModel.selectedTask.collectAsState()
-
-    var newTaskTitle by remember { mutableStateOf("") }
+    val addTaskFlag by viewModel.addTaskDialogVisible.collectAsState()
 
     Column(
         modifier = Modifier
@@ -31,40 +34,34 @@ fun HomeScreen(
             .padding(16.dp)
     ) {
 
-        Text("Task list", style = MaterialTheme.typography.headlineMedium)
+        TopAppBar(
+            title = { Text("Task list") },
+            actions = {
+                IconButton(onClick = onNavigateCalendar) {
+                    Icon(
+                        imageVector = Icons.Default.CalendarMonth,
+                        contentDescription = "Calendar"
+                    )
+                }
+                IconButton(onClick = onNavigateSettings) {
+                    Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = "Settings"
+                    )
+                }
+            }
+        )
 
         Spacer(Modifier.height(16.dp))
 
-        Row {
-            TextField(
-                value = newTaskTitle,
-                onValueChange = { newTaskTitle = it },
-                modifier = Modifier.weight(1f),
-                placeholder = { Text("Add task") }
-            )
-            Spacer(Modifier.width(8.dp))
-            Button(onClick = {
-                if (newTaskTitle.isNotBlank()) {
-                    viewModel.addTask(
-                        Task(
-                            id = System.currentTimeMillis().toInt(),
-                            title = newTaskTitle,
-                            description = "",
-                            priority = 1,
-                            dueDate = "2026-01-30",
-                            done = false
-                        )
-                    )
-                    newTaskTitle = ""
-                }
-            },
-                colors = ButtonDefaults.buttonColors(
+        Button(
+            onClick = { viewModel.openAddDialog() },
+            colors = ButtonDefaults.buttonColors(
                 containerColor = Color.Green,
                 contentColor = Color.White
-                )
-            ) {
-                Text("Add")
-            }
+            )
+        ) {
+            Text("Add task")
         }
 
         Spacer(Modifier.height(16.dp))
@@ -112,37 +109,48 @@ fun HomeScreen(
                                     style = MaterialTheme.typography.bodyLarge
                                 )
                             }
-                            Text(
-                                task.description,
-                                modifier = Modifier.padding(start = 40.dp),
-                                style = MaterialTheme.typography.bodySmall
-                            )
+
+                            if (task.description.isNotBlank()) {
+                                Text(
+                                    task.description,
+                                    modifier = Modifier.padding(start = 40.dp),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+
                             Text(
                                 "Due: ${task.dueDate}",
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.padding(start = 40.dp)
                             )
                         }
-
                     }
                 }
             }
         }
-        if (selectedTask != null) {
-            DetailDialog(
-                task = selectedTask!!,
-                onClose = { viewModel.closeDialog() },
-                onUpdate = { updated ->
-                    viewModel.updateTask(updated)
-                    viewModel.closeDialog()
-                },
-                onDelete = {
-                    viewModel.removeTask(selectedTask!!.id)
-                    viewModel.closeDialog()
-                }
-            )
-        }
+    }
+
+    if (selectedTask != null) {
+        DetailDialog(
+            task = selectedTask!!,
+            onClose = { viewModel.closeDialog() },
+            onUpdate = {
+                viewModel.updateTask(it)
+                viewModel.closeDialog()
+            },
+            onDelete = {
+                viewModel.removeTask(selectedTask!!.id)
+                viewModel.closeDialog()
+            }
+        )
+    }
+
+    if (addTaskFlag) {
+        AddDialog(
+            onClose = { viewModel.closeAddDialog() },
+            onUpdate = { viewModel.addTask(it)
+                viewModel.closeAddDialog()
+            }
+        )
     }
 }
-
-
