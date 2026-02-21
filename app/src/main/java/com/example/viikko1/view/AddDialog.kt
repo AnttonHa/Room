@@ -6,7 +6,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.*
-import com.example.viikko1.model.Task
+import com.example.viikko1.data.model.Task
 
 @Composable
 fun AddDialog(
@@ -22,21 +22,9 @@ fun AddDialog(
         title = { Text("Add Task") },
         text = {
             Column {
-                TextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text("Title") }
-                )
-                TextField(
-                    value = description,
-                    onValueChange = { description = it },
-                    label = { Text("Description") }
-                )
-                TextField(
-                    value = dueDate,
-                    onValueChange = { dueDate = it },
-                    label = { Text("Duedate") }
-                )
+                TextField(value = title, onValueChange = { title = it }, label = { Text("Title") })
+                TextField(value = description, onValueChange = { description = it }, label = { Text("Description") })
+                TextField(value = dueDate, onValueChange = { dueDate = it }, label = { Text("Due date") })
             }
         },
         confirmButton = {
@@ -44,7 +32,7 @@ fun AddDialog(
                 if (title.isNotBlank()) {
                     onUpdate(
                         Task(
-                            id = System.currentTimeMillis().toInt(),
+                            id = 0,
                             title = title,
                             description = description,
                             priority = 1,
@@ -52,7 +40,6 @@ fun AddDialog(
                             done = false
                         )
                     )
-                    onClose()
                 }
             }) {
                 Text("Save")
@@ -65,3 +52,4 @@ fun AddDialog(
         }
     )
 }
+

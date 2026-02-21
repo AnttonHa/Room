@@ -5,17 +5,19 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.example.viikko1.model.Task
+import com.example.viikko1.data.model.Task
 import com.example.viikko1.viewmodel.TaskViewModel
 import androidx.compose.material3.TopAppBar
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -24,133 +26,168 @@ fun HomeScreen(
     onNavigateCalendar: () -> Unit,
     onNavigateSettings: () -> Unit
 ) {
-    val tasks by viewModel.tasks.collectAsState()
+    val tasks by viewModel.filteredTasks.collectAsState()
+    val showDoneOnly by viewModel.showDoneOnly.collectAsState()
     val selectedTask by viewModel.selectedTask.collectAsState()
-    val addTaskFlag by viewModel.addTaskDialogVisible.collectAsState()
+    var showAddDialog by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-
-        TopAppBar(
-            title = { Text("Task list") },
-            actions = {
-                IconButton(onClick = onNavigateCalendar) {
-                    Icon(
-                        imageVector = Icons.Default.CalendarMonth,
-                        contentDescription = "Calendar"
-                    )
-                }
-                IconButton(onClick = onNavigateSettings) {
-                    Icon(
-                        imageVector = Icons.Default.Settings,
-                        contentDescription = "Settings"
-                    )
-                }
-            }
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        Button(
-            onClick = { viewModel.openAddDialog() },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color.Green,
-                contentColor = Color.White
-            )
-        ) {
-            Text("Add task")
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Button(onClick = { viewModel.sortByDueDate() }) {
-                Text("Sort by date")
-            }
-            Button(onClick = { viewModel.filterByDone(true) }) {
-                Text("Done")
-            }
-            Button(onClick = { viewModel.clearFilter() }) {
-                Text("All")
-            }
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        LazyColumn {
-            items(tasks) { task ->
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                        .clickable { viewModel.selectTask(task) }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(
-                                    checked = task.done,
-                                    onCheckedChange = {
-                                        viewModel.toggleDone(task.id)
-                                    }
-                                )
-                                Text(
-                                    task.title,
-                                    modifier = Modifier.padding(start = 8.dp),
-                                    style = MaterialTheme.typography.bodyLarge
-                                )
-                            }
-
-                            if (task.description.isNotBlank()) {
-                                Text(
-                                    task.description,
-                                    modifier = Modifier.padding(start = 40.dp),
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-
-                            Text(
-                                "Due: ${task.dueDate}",
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.padding(start = 40.dp)
-                            )
-                        }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Task list") },
+                actions = {
+                    IconButton(onClick = onNavigateCalendar) {
+                        Icon(Icons.Default.CalendarMonth, "Calendar")
+                    }
+                    IconButton(onClick = onNavigateSettings) {
+                        Icon(Icons.Default.Settings, "Settings")
                     }
                 }
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(onClick = { showAddDialog = true }) {
+                Icon(Icons.Default.Add, contentDescription = "Add")
+            }
+        }
+    ) { padding ->
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(16.dp)
+        ) {
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                FilterButton(
+                    text = "All",
+                    selected = !showDoneOnly,
+                    onClick = { viewModel.setShowDoneOnly(false) }
+                )
+                FilterButton(
+                    text = "Done",
+                    selected = showDoneOnly,
+                    onClick = { viewModel.setShowDoneOnly(true) }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            LazyColumn {
+                items(tasks) { task ->
+                    TaskCard(
+                        task = task,
+                        onToggle = { viewModel.toggleTask(task) },
+                        onClick = { viewModel.openTask(task) },
+                        onDelete = { viewModel.removeTask(task) }
+                    )
+                }
+            }
+        }
+
+        if (showAddDialog) {
+            AddDialog(
+                onClose = { showAddDialog = false },
+                onUpdate = {
+                    viewModel.addTask(it)
+                    showAddDialog = false
+                }
+            )
+        }
+
+        if (selectedTask != null) {
+            DetailDialog(
+                task = selectedTask!!,
+                onClose = { viewModel.closeDialog() },
+                onUpdate = {
+                    viewModel.updateTask(it)
+                    viewModel.closeDialog()
+                },
+                onDelete = {
+                    viewModel.removeTask(it)
+                    viewModel.closeDialog()
+                }
+            )
+        }
+    }
+}
+
+@Composable
+fun TaskCard(
+    task: Task,
+    onToggle: () -> Unit,
+    onDelete: () -> Unit,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = task.done,
+                onCheckedChange = { onToggle() }
+            )
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = task.title,
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                if (task.description.isNotBlank()) {
+                    Text(
+                        text = task.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    text = task.dueDate,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
+            IconButton(onClick = onDelete) {
+                Icon(Icons.Default.Delete, contentDescription = "Delete")
             }
         }
     }
+}
 
-    if (selectedTask != null) {
-        DetailDialog(
-            task = selectedTask!!,
-            onClose = { viewModel.closeDialog() },
-            onUpdate = {
-                viewModel.updateTask(it)
-                viewModel.closeDialog()
-            },
-            onDelete = {
-                viewModel.removeTask(selectedTask!!.id)
-                viewModel.closeDialog()
-            }
+@Composable
+fun FilterButton(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = if (selected) {
+        ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary
+        )
+    } else {
+        ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 
-    if (addTaskFlag) {
-        AddDialog(
-            onClose = { viewModel.closeAddDialog() },
-            onUpdate = { viewModel.addTask(it)
-                viewModel.closeAddDialog()
-            }
-        )
+    Button(
+        onClick = onClick,
+        colors = colors,
+        modifier = Modifier.fillMaxWidth(0.5f)
+    ) {
+        Text(text)
     }
 }
+

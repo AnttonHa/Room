@@ -1,53 +1,49 @@
 package com.example.viikko1.viewmodel
 
 import androidx.lifecycle.ViewModel
-import com.example.viikko1.model.MockTasks
-import com.example.viikko1.model.Task
+import androidx.lifecycle.viewModelScope
+import com.example.viikko1.data.Repository.Repository
+import com.example.viikko1.data.model.Task
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
-class TaskViewModel : ViewModel() {
+class TaskViewModel(private val repository: Repository) : ViewModel() {
 
-    private val _allTasks = MutableStateFlow<List<Task>>(MockTasks)
+    val tasks = repository.tasks
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            emptyList()
+        )
 
-    private val _tasks = MutableStateFlow<List<Task>>(MockTasks)
-    val tasks: StateFlow<List<Task>> = _tasks
+    private val _showDoneOnly = MutableStateFlow(false)
+    val showDoneOnly = _showDoneOnly.asStateFlow()
+
+    val filteredTasks = combine(tasks, showDoneOnly) { tasks, showDone ->
+        if (showDone) {
+            tasks.filter { it.done }
+        } else {
+            tasks
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
 
     private val _selectedTask = MutableStateFlow<Task?>(null)
     val selectedTask: StateFlow<Task?> = _selectedTask
 
-    private val _addTaskDialogVisible = MutableStateFlow(false)
-    val addTaskDialogVisible: StateFlow<Boolean> = _addTaskDialogVisible
-
-    private val _isDarkTheme = MutableStateFlow(false)
-    val isDarkTheme: StateFlow<Boolean> = _isDarkTheme
-
-
-    fun addTask(task: Task) {
-        _allTasks.value += task
-        _tasks.value = _allTasks.value
+    fun setShowDoneOnly(value: Boolean) {
+        _showDoneOnly.value = value
     }
 
-    fun toggleDone(id: Int) {
-        _allTasks.value = _allTasks.value.map {
-            if (it.id == id) it.copy(done = !it.done) else it
-        }
-        _tasks.value = _allTasks.value
-    }
-
-    fun updateTask(updated: Task) {
-        _allTasks.value = _allTasks.value.map {
-            if (it.id == updated.id) updated else it
-        }
-        _tasks.value = _allTasks.value
-    }
-
-    fun removeTask(id: Int) {
-        _allTasks.value = _allTasks.value.filterNot { it.id == id }
-        _tasks.value = _allTasks.value
-    }
-
-    fun selectTask(task: Task) {
+    fun openTask(task: Task) {
         _selectedTask.value = task
     }
 
@@ -55,33 +51,19 @@ class TaskViewModel : ViewModel() {
         _selectedTask.value = null
     }
 
-    fun filterByDone(done: Boolean) {
-        _tasks.value = _allTasks.value.filter { it.done == done }
+    fun addTask(task: Task) = viewModelScope.launch {
+        repository.insert(task)
     }
 
-    fun clearFilter() {
-        _tasks.value = _allTasks.value
+    fun updateTask(task: Task) = viewModelScope.launch {
+        repository.update(task)
     }
 
-    fun sortByDueDate() {
-        _tasks.value = _tasks.value.sortedBy { it.dueDate }
+    fun removeTask(task: Task) = viewModelScope.launch {
+        repository.delete(task)
     }
 
-    fun openTask(id: Int) {
-        val task = _tasks.value.find { it.id == id }
-        _selectedTask.value = task
+    fun toggleTask(task: Task) = viewModelScope.launch {
+        repository.update(task.copy(done = !task.done))
     }
-
-    fun openAddDialog() {
-        _addTaskDialogVisible.value = true
-    }
-
-    fun closeAddDialog() {
-        _addTaskDialogVisible.value = false
-    }
-
-    fun toggleTheme() {
-        _isDarkTheme.value = !_isDarkTheme.value
-    }
-
 }

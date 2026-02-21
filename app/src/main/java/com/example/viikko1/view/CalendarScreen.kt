@@ -20,14 +20,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.viikko1.model.Task
+import com.example.viikko1.data.model.Task
 import com.example.viikko1.viewmodel.TaskViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarScreen(
     viewModel: TaskViewModel,
-    onTaskClick: (Int) -> Unit,
     onNavigateHome: () -> Unit
 ) {
     val tasks by viewModel.tasks.collectAsState()
@@ -37,7 +36,6 @@ fun CalendarScreen(
         .sortedBy { it.dueDate }
         .groupBy { it.dueDate }
 
-
     Column(modifier = Modifier.padding(16.dp)) {
 
         TopAppBar(
@@ -46,7 +44,7 @@ fun CalendarScreen(
                 IconButton(onClick = onNavigateHome) {
                     Icon(
                         Icons.AutoMirrored.Filled.List,
-                        contentDescription = "Back to list"
+                        contentDescription = "Back"
                     )
                 }
             }
@@ -61,15 +59,16 @@ fun CalendarScreen(
                         modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
                     )
                 }
-                items(dayTasks) { task ->
+                items(dayTasks, key = { it.id }) { task ->
                     CalendarTaskCard(
                         task = task,
-                        onTaskClick = onTaskClick
+                        onClick = { viewModel.openTask(task) }
                     )
                 }
             }
         }
     }
+
     if (selectedTask != null) {
         DetailDialog(
             task = selectedTask!!,
@@ -79,22 +78,23 @@ fun CalendarScreen(
                 viewModel.closeDialog()
             },
             onDelete = {
-                viewModel.removeTask(selectedTask!!.id)
+                viewModel.removeTask(it)
                 viewModel.closeDialog()
             }
         )
     }
 }
+
 @Composable
 fun CalendarTaskCard(
     task: Task,
-    onTaskClick: (Int) -> Unit
+    onClick: () -> Unit
 ) {
     Card(
         modifier = Modifier
             .padding(vertical = 4.dp)
             .fillMaxWidth()
-            .clickable { onTaskClick(task.id) }
+            .clickable { onClick() }
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(task.title, style = MaterialTheme.typography.titleMedium)
@@ -108,4 +108,5 @@ fun CalendarTaskCard(
         }
     }
 }
+
 
